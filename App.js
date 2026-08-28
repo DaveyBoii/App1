@@ -1,5 +1,5 @@
 import { SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const OPERATORS = ['÷', '×', '−', '+'];
 const BUTTONS = [
@@ -39,6 +39,7 @@ export default function App() {
     if (key === 'AC') {
       setCurrent('0'); setPrevious(null); setOperator(null); setResetNext(false); return;
     }
+    if (key === '⌫') { setCurrent(value => value.length > 1 ? value.slice(0, -1) : '0'); return; }
     if (key === '±') { setCurrent(value => value === '0' ? value : String(-Number(value))); return; }
     if (key === '%') { setCurrent(value => String(Number(value) / 100)); return; }
     if (key === '=') { calculate(); return; }
@@ -50,6 +51,26 @@ export default function App() {
     if (key === '.' && current.includes('.')) return;
     setCurrent(value => value === '0' && key !== '.' ? key : value + key);
   };
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const handleKey = event => {
+      const keyMap = {
+        '/': '÷', '*': '×', '-': '−', '+': '+',
+        Divide: '÷', Multiply: '×', Subtract: '−', Add: '+',
+        NumpadDivide: '÷', NumpadMultiply: '×', NumpadSubtract: '−', NumpadAdd: '+'
+      };
+      if (/^[0-9.]$/.test(event.key)) press(event.key);
+      else if (keyMap[event.key] || keyMap[event.code]) press(keyMap[event.key] || keyMap[event.code]);
+      else if (event.key === 'Enter' || event.code === 'NumpadEnter' || event.key === '=') press('=');
+      else if (event.key === 'Escape') press('AC');
+      else if (event.key === 'Backspace') press('⌫');
+      else return;
+      event.preventDefault();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  });
 
   const buttonStyle = key => [
     styles.key,
@@ -95,3 +116,4 @@ const styles = StyleSheet.create({
   equalsKey: { backgroundColor: '#6d7cff' },
   keyText: { color: '#f8fafc', fontSize: 25, fontWeight: '600' }
 });
+
