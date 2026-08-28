@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: radial-gradient(circle at 20% 10%, #243a72 0, transparent 38%), #0b1020;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #f8fafc;
+    }
+    .calculator {
+      width: min(92vw, 370px); padding: 22px; border-radius: 28px;
+      background: rgba(22, 29, 49, .88); border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 24px 70px rgba(0,0,0,.42); backdrop-filter: blur(18px);
+    }
+    .brand { margin: 0 0 14px; color: #9aa8c7; font-size: .8rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    .display {
+      height: 126px; padding: 12px 4px 20px; display: flex; flex-direction: column;
+      justify-content: flex-end; align-items: flex-end; overflow: hidden;
+    }
+    #expression { width: 100%; min-height: 22px; overflow: hidden; color: #9aa8c7; font-size: .95rem; text-align: right; white-space: nowrap; }
+    #result {
+      width: 100%; overflow: hidden; font-size: clamp(2.5rem, 10vw, 4.25rem);
+      font-weight: 650; line-height: 1.15; text-align: right; white-space: nowrap;
+      transform: translateY(0);
+    }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+    button {
+      border: 0; border-radius: 16px; height: 59px; cursor: pointer; color: #f8fafc;
+      background: #26324d; font: inherit; font-size: 1.25rem; font-weight: 600;
+      transition: transform .12s, filter .12s, background .12s;
+    }
+    button:hover { filter: brightness(1.15); } button:active { transform: scale(.94); }
+    .utility { color: #b8c7ff; background: #303f65; }
+    .operator { color: #e4e8ff; background: #4652a2; }
+    .equals { background: #6d7cff; box-shadow: 0 7px 20px rgba(100,119,255,.3); }
+    .zero { grid-column: span 2; }
+    .hint { margin: 16px 0 0; text-align: center; color: #8491af; font-size: .72rem; }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Calculator">
+    <p class="brand">Calculator</p>
+    <section class="display" aria-live="polite">
+      <div id="expression"></div><div id="result">0</div>
+    </section>
+    <div class="keys">
+      <button class="utility" data-action="clear">AC</button><button class="utility" data-action="sign">±</button><button class="utility" data-action="percent">%</button><button class="operator" data-value="÷">÷</button>
+      <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="operator" data-value="×">×</button>
+      <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="operator" data-value="−">−</button>
+      <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="operator" data-value="+">+</button>
+      <button class="zero" data-value="0">0</button><button data-value=".">.</button><button class="equals" data-action="equals">=</button>
+    </div>
+    <p class="hint">Use your keyboard · Esc clears · Backspace deletes</p>
+  </main>
+  <script>
+    const result = document.querySelector('#result');
+    const expression = document.querySelector('#expression');
+    let current = '0', previous = null, operator = null, resetNext = false;
+    const symbols = { '+': '+', '−': '−', '×': '×', '÷': '÷' };
+    const format = value => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return 'Error';
+      return n.toLocaleString(undefined, { maximumFractionDigits: 10 });
+    };
+    function render() {
+      result.textContent = format(current);
+      expression.textContent = previous !== null && operator ? `${format(previous)} ${symbols[operator]}` : '';
+    }
+    function calculate() {
+      if (previous === null || !operator) return;
+      const a = Number(previous), b = Number(current);
+      let answer;
+      if (operator === '+') answer = a + b;
+      if (operator === '−') answer = a - b;
+      if (operator === '×') answer = a * b;
+      if (operator === '÷') answer = b === 0 ? NaN : a / b;
+      current = String(Number(answer.toPrecision(12)));
+      previous = null; operator = null; resetNext = true;
+    }
+    function input(value) {
+      if ('0123456789.'.includes(value)) {
+        if (resetNext) { current = '0'; resetNext = false; }
+        if (value === '.' && current.includes('.')) return;
+        current = current === '0' && value !== '.' ? value : current + value;
+      } else {
+        if (previous !== null && !resetNext) calculate();
+        previous = current; operator = value; resetNext = true;
+      }
+      render();
+    }
+    function action(name) {
+      if (name === 'clear') { current = '0'; previous = null; operator = null; resetNext = false; }
+      if (name === 'sign' && current !== '0') current = String(-Number(current));
+      if (name === 'percent') current = String(Number(current) / 100);
+      if (name === 'equals') calculate();
+      render();
+    }
+    document.querySelector('.keys').addEventListener('click', e => {
+      const button = e.target.closest('button'); if (!button) return;
+      button.dataset.value ? input(button.dataset.value) : action(button.dataset.action);
+    });
+    window.addEventListener('keydown', e => {
+      const map = {
+        '+': '+', '/': '÷', '*': '×', '-': '−',
+        Divide: '÷', Multiply: '×', Subtract: '−', Add: '+',
+        NumpadDivide: '÷', NumpadMultiply: '×', NumpadSubtract: '−', NumpadAdd: '+',
+        Enter: 'equals', NumpadEnter: 'equals', '=': 'equals', Escape: 'clear', '%': 'percent'
+      };
+      if (/^[0-9.]$/.test(e.key)) input(e.key);
+      else if (['+', '-', '*', '/'].includes(e.key)) input(map[e.key]);
+      else if (map[e.key]) action(map[e.key]);
+      else if (e.key === 'Backspace') { current = current.length > 1 ? current.slice(0, -1) : '0'; render(); }
+    });
+    render();
+  </script>
+</body>
+</html>
