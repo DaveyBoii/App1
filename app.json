@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Calculator",
+    "slug": "mobile-calculator",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": { "package": "com.daveyboii.calculator" },
+    "ios": { "bundleIdentifier": "com.daveyboii.calculator" }
+  }
+}
