@@ -2,6 +2,7 @@ import { SafeAreaView, StatusBar, StyleSheet, Text, TouchableOpacity, View } fro
 import { useEffect, useState } from 'react';
 
 const OPERATORS = ['÷', '×', '−', '+'];
+const KEY_GAP = 10;
 const BUTTONS = [
   ['AC', '±', '%', '÷'],
   ['7', '8', '9', '×'],
@@ -15,6 +16,7 @@ export default function App() {
   const [previous, setPrevious] = useState(null);
   const [operator, setOperator] = useState(null);
   const [resetNext, setResetNext] = useState(false);
+  const [keyWidth, setKeyWidth] = useState(0);
 
   const formatted = value => {
     const number = Number(value);
@@ -72,13 +74,18 @@ export default function App() {
     return () => document.removeEventListener('keydown', handleKey);
   });
 
-  const buttonStyle = key => [
+  const buttonStyle = key => {
+    const width = keyWidth
+      ? key === '0' ? keyWidth * 2 + KEY_GAP : keyWidth
+      : key === '0' ? '47%' : '22%';
+    return [
     styles.key,
+    { width },
     ['AC', '±', '%'].includes(key) && styles.utilityKey,
     OPERATORS.includes(key) && styles.operatorKey,
-    key === '=' && styles.equalsKey,
-    key === '0' && styles.zeroKey
-  ];
+    key === '=' && styles.equalsKey
+    ];
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -89,7 +96,10 @@ export default function App() {
           <Text style={styles.expression}>{previous !== null && operator ? `${formatted(previous)} ${operator}` : ' '}</Text>
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.result}>{formatted(current)}</Text>
         </View>
-        <View style={styles.keys}>
+        <View
+          style={styles.keys}
+          onLayout={event => setKeyWidth((event.nativeEvent.layout.width - KEY_GAP * 3) / 4)}
+        >
           {BUTTONS.flat().map(key => (
             <TouchableOpacity key={key} activeOpacity={0.7} style={buttonStyle(key)} onPress={() => press(key)}>
               <Text style={styles.keyText}>{key}</Text>
@@ -108,9 +118,8 @@ const styles = StyleSheet.create({
   display: { height: 136, justifyContent: 'flex-end', alignItems: 'flex-end', paddingBottom: 18 },
   expression: { color: '#9aa8c7', fontSize: 17, minHeight: 24 },
   result: { color: '#f8fafc', fontSize: 64, fontWeight: '700', width: '100%', textAlign: 'right' },
-  keys: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  key: { width: '22%', height: 64, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#26324d' },
-  zeroKey: { width: '47%' },
+  keys: { flexDirection: 'row', flexWrap: 'wrap', gap: KEY_GAP },
+  key: { height: 64, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#26324d' },
   utilityKey: { backgroundColor: '#303f65' },
   operatorKey: { backgroundColor: '#4652a2' },
   equalsKey: { backgroundColor: '#6d7cff' },
